@@ -27,13 +27,20 @@ def main():
     st.title(TITLE)
     st.caption("本地演示 · 示例为合成数据 · 结果须经专业人员复核")
     db_path=Path("reports.sqlite3")
-    raw=st.text_area("业务输入（JSON）",json.dumps(SAMPLE,ensure_ascii=False,indent=2),height=300)
+    st.subheader("压力监测与管段台账")
+    sensors=st.data_editor([{"sensor":"S1","observed":280.0,"baseline":310.0},{"sensor":"S2","observed":300.0,"baseline":310.0}],num_rows="dynamic",key="sensors")
+    pipes=st.data_editor(SAMPLE["pipes"],num_rows="dynamic",key="pipes")
+    threshold=st.number_input("压降阈值 (kPa)",min_value=0.1,value=15.0)
+    data={"readings":{r["sensor"]:r["observed"] for r in sensors},"baselines":{r["sensor"]:r["baseline"] for r in sensors},"pipes":pipes,"threshold_kpa":threshold}
     if st.button("执行分析"):
         try:
-            data=json.loads(raw)
             result=analyze(data)
             save_report(db_path,data,result)
-            st.json(result)
+            st.metric("异常测点",len(result["events"]))
+            st.dataframe(result["events"])
+            st.subheader("疑似管段排序")
+            st.dataframe(result["candidates"])
+            st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
     st.subheader("最近分析记录")
