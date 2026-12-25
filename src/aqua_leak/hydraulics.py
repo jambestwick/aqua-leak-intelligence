@@ -28,7 +28,7 @@ def simulate_pressures(inp_path, duration_seconds=None, hydraulic_timestep_secon
     pressure = results.node["pressure"]
     output = {}
     for node in pressure.columns:
-        series = pressure[node].dropna()
+        series = pressure[node]
         vals = [float(v) for v in series.tolist()]
         if any(not isfinite(v) for v in vals):
             raise ValueError(f"non-finite pressure values for node {node}")
