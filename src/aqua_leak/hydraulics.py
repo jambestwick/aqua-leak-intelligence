@@ -35,6 +35,6 @@ def simulate_pressures(inp_path, duration_seconds=None, hydraulic_timestep_secon
         output[str(node)] = vals
     if not output:
         raise ValueError("simulation returned no node pressure series")
-    return {"pressures_m": output, "timestamps_seconds": [int(v) for v in pressure.index.tolist()],
+    return {"pressures_m": output, "timestamps_seconds": [int(v) for v in list(pressure.index)],
             "engine": "WNTR EpanetSimulator", "source_model": path.name,
             "evidence_type": "simulated_not_field_measurement"}
