@@ -43,6 +43,15 @@ def main():
             st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
+    with st.expander("多测点特征匹配"):
+        from aqua_leak.signatures import rank_signatures
+        raw_signatures=st.text_area("仿真残差特征库（JSON，kPa）",'{"B":{"S1":30,"S2":10},"C":{"S1":10,"S2":30}}')
+        if st.button("匹配漏损场景"):
+            try:
+                observed={s:float(data["baselines"][s])-float(v) for s,v in data["readings"].items()}
+                st.dataframe(rank_signatures(observed,json.loads(raw_signatures)))
+            except (ValueError,TypeError,KeyError) as exc:
+                st.error(str(exc))
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
