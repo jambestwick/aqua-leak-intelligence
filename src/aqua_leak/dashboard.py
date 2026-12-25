@@ -57,7 +57,9 @@ def main():
         if st.button("匹配漏损场景"):
             try:
                 observed={s:float(data["baselines"][s])-float(v) for s,v in data["readings"].items()}
-                st.dataframe(rank_signatures(observed,json.loads(raw_signatures)))
+                matches=rank_signatures(observed,json.loads(raw_signatures))
+                save_report(db_path,{"observed_residuals":observed,"signatures":json.loads(raw_signatures)},{"matches":matches})
+                st.dataframe(matches)
             except (ValueError,TypeError,KeyError) as exc:
                 st.error(str(exc))
     with st.expander("管网模型仿真"):
