@@ -52,6 +52,22 @@ def main():
                 st.dataframe(rank_signatures(observed,json.loads(raw_signatures)))
             except (ValueError,TypeError,KeyError) as exc:
                 st.error(str(exc))
+    with st.expander("管网模型仿真"):
+        from aqua_leak.scenarios import generate_signatures
+        from tempfile import TemporaryDirectory
+        uploaded=st.file_uploader("EPANET 管网文件",type=["inp"])
+        nodes=st.text_input("候选节点（逗号分隔）","B,C")
+        sensor_names=st.text_input("压力测点（逗号分隔）","A,B,C")
+        coefficient=st.number_input("漏损系数",min_value=0.000001,value=0.001,format="%.6f")
+        if st.button("生成仿真特征库") and uploaded is not None:
+            try:
+                with TemporaryDirectory() as directory:
+                    path=Path(directory)/"network.inp"
+                    path.write_bytes(uploaded.getvalue())
+                    result=generate_signatures(path,[s.strip() for s in nodes.split(",") if s.strip()],[s.strip() for s in sensor_names.split(",") if s.strip()],coefficient)
+                st.json(result)
+            except Exception as exc:
+                st.error(f"仿真失败：{exc}")
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
