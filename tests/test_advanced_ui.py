@@ -10,3 +10,6 @@ def test_advanced_analysis(monkeypatch,tmp_path):
     assert not app.exception
     assert not app.error
     assert len(app.dataframe)>0
+
+    from aqua_leak.dashboard import history
+    assert len(history(tmp_path / 'reports.sqlite3')) == 1
