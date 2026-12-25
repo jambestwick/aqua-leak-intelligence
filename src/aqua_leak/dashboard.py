@@ -24,6 +24,11 @@ def history(db_path):
 def main():
     import streamlit as st
     st.set_page_config(page_title=TITLE,layout="wide")
+    with st.sidebar:
+        st.header("业务工作台")
+        st.caption("V1.0 候选版")
+        st.write("数据录入 · 专业分析 · 历史记录")
+        st.caption("本地 SQLite 存储")
     st.title(TITLE)
     st.caption("本地演示 · 示例为合成数据 · 结果须经专业人员复核")
     db_path=Path("reports.sqlite3")
@@ -40,7 +45,7 @@ def main():
             st.dataframe(result["events"])
             st.subheader("疑似管段排序")
             st.dataframe(result["candidates"])
-            st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
+            st.session_state["latest_report"]=result
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
     if "pending_signature_editor" in st.session_state:
@@ -74,6 +79,8 @@ def main():
                 st.rerun()
             except Exception as exc:
                 st.error(f"仿真失败：{exc}")
+    if "latest_report" in st.session_state:
+        st.download_button("下载最近基础分析报告",json.dumps(st.session_state["latest_report"],ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
