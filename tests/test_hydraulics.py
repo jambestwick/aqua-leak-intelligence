@@ -1,5 +1,4 @@
 import sys, types
-import pandas as pd
 import pytest
 from aqua_leak.hydraulics import simulate_pressures
 
@@ -17,9 +16,14 @@ def test_simulation_adapter_labels_synthetic_output(tmp_path, monkeypatch):
     class Simulator:
         def __init__(self, model): pass
         def run_sim(self):
-            class Node:
-                pressure=pd.DataFrame({"N1":[30.0,29.0]},index=[0,3600])
-            return types.SimpleNamespace(node={"pressure":Node.pressure})
+            class Series:
+                def dropna(self): return self
+                def tolist(self): return [30.0,29.0]
+            class Frame:
+                columns=["N1"]
+                index=[0,3600]
+                def __getitem__(self,key): return Series()
+            return types.SimpleNamespace(node={"pressure":Frame()})
     fake=types.SimpleNamespace(network=types.SimpleNamespace(WaterNetworkModel=Model),sim=types.SimpleNamespace(EpanetSimulator=Simulator))
     monkeypatch.setitem(sys.modules,"wntr",fake)
     result=simulate_pressures(p,3600,900)
