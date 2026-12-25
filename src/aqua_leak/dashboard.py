@@ -43,9 +43,12 @@ def main():
             st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
+    if "pending_signature_editor" in st.session_state:
+        st.session_state["signature_editor"]=st.session_state.pop("pending_signature_editor")
+        st.success("仿真特征库已生成并载入匹配模块")
     with st.expander("多测点特征匹配"):
         from aqua_leak.signatures import rank_signatures
-        raw_signatures=st.text_area("仿真残差特征库（JSON，kPa）",'{"B":{"S1":30,"S2":10},"C":{"S1":10,"S2":30}}')
+        raw_signatures=st.text_area("仿真残差特征库（JSON，kPa）",json.dumps(st.session_state.get("generated_signatures",{"B":{"S1":30,"S2":10},"C":{"S1":10,"S2":30}}),ensure_ascii=False),key="signature_editor")
         if st.button("匹配漏损场景"):
             try:
                 observed={s:float(data["baselines"][s])-float(v) for s,v in data["readings"].items()}
@@ -65,7 +68,10 @@ def main():
                     path=Path(directory)/"network.inp"
                     path.write_bytes(uploaded.getvalue())
                     result=generate_signatures(path,[s.strip() for s in nodes.split(",") if s.strip()],[s.strip() for s in sensor_names.split(",") if s.strip()],coefficient)
-                st.json(result)
+                st.session_state["generated_signatures"]=result["signatures_kpa"]
+                st.session_state["pending_signature_editor"]=json.dumps(result["signatures_kpa"],ensure_ascii=False)
+                save_report(db_path,{"nodes":nodes,"sensors":sensor_names,"coefficient":coefficient},result)
+                st.rerun()
             except Exception as exc:
                 st.error(f"仿真失败：{exc}")
     st.subheader("最近分析记录")
